@@ -1,0 +1,46 @@
+# Free rebuild: use the newly created database, retaining the expired database.
+# Both addresses share accounts so the existing desktop installer keeps working.
+services:
+  - type: web
+    name: to-gether-do-2
+    runtime: node
+    repo: https://github.com/Synex1213/to-gether-do
+    branch: main
+    region: ohio
+    plan: free
+    buildCommand: npm ci --omit=dev
+    startCommand: node src/server.js
+    healthCheckPath: /healthz
+    autoDeployTrigger: commit
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: JWT_SECRET
+        generateValue: true
+      - key: DATABASE_URL
+        fromDatabase:
+          name: togetherdo-free-db-20261109
+          property: connectionString
+  - type: web
+    name: togetherdo-free
+    runtime: node
+    repo: https://github.com/Synex1213/to-gether-do
+    branch: main
+    region: ohio
+    plan: free
+    buildCommand: npm ci --omit=dev
+    startCommand: node src/server.js
+    healthCheckPath: /healthz
+    autoDeployTrigger: commit
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: DATABASE_URL
+        fromDatabase:
+          name: togetherdo-free-db-20261109
+          property: connectionString
+      - key: JWT_SECRET
+        fromService:
+          type: web
+          name: to-gether-do-2
+          envVarKey: JWT_SECRET
