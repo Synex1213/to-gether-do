@@ -3,7 +3,7 @@
 const content = document.getElementById('content');
 const toastEl = document.getElementById('toast');
 const IS_NATIVE = Boolean(window.widget);
-const THEME_OPTIONS = [ ['blue', '莫兰迪蓝', '#8da6b8'], ['purple', '莫兰迪紫', '#aa9bb8'], ['green', '莫兰迪绿', '#88a294'], ['yellow', '莫兰迪黄', '#c2b085'], ['pink', '莫兰迪粉', '#c19daa'], ['black', '标准黑', '#29313e'], ['white', '标准白', '#ffffff'] ];
+const THEME_OPTIONS = [['white', '白', '#ffffff'], ['black', '黑', '#22252a'], ['blue', '蓝', '#779cc5'], ['gray', '灰', '#95999d']];
 const bridge = window.widget || {
   getConfig: async () => { try { return JSON.parse(localStorage.getItem('companion_config')) || {}; } catch (_) { return {}; } },
   setConfig: async patch => { const config = { ...state.config, ...patch }; localStorage.setItem('companion_config', JSON.stringify(config)); return config; },
@@ -88,8 +88,8 @@ async function api(path, opts = {}) {
 }
 
 async function loadConfig() {
-  state.config = { apiBase: IS_NATIVE ? 'https://to-gether-do-2.onrender.com' : location.origin, compact: true, theme: 'green', alwaysOnTop: true, autoLaunch: false, snapToEdge: true, positionLocked: false, onboardingSeen: false, statusDurationMinutes: 0, recentActivities: [], ...await bridge.getConfig() };
-  if (!THEME_OPTIONS.some(([key]) => key === state.config.theme)) state.config.theme = 'green';
+  state.config = { apiBase: IS_NATIVE ? 'https://to-gether-do-2.onrender.com' : location.origin, compact: true, theme: 'white', alwaysOnTop: true, autoLaunch: false, snapToEdge: true, positionLocked: false, onboardingSeen: false, statusDurationMinutes: 0, recentActivities: [], ...await bridge.getConfig() };
+  if (!THEME_OPTIONS.some(([key]) => key === state.config.theme)) state.config.theme = 'white';
   if (!DURATIONS.some(([minutes]) => minutes === state.config.statusDurationMinutes)) state.config.statusDurationMinutes = 0;
   state.config.recentActivities = Array.isArray(state.config.recentActivities) ? state.config.recentActivities.filter(key => ACTIVITY.some(a => a.k === key)).slice(0,3) : [];
   applyChrome();
@@ -203,16 +203,17 @@ function renderSetup() {
 }
 
 function renderAuth() {
+  const registering = state.authTab === 'register';
   content.innerHTML = `
     <div class="card">
-      <div class="auth-intro"><img src="${IS_NATIVE ? 'icon.png' : '/widget/icon.png'}" alt=""><h1>伙伴打卡</h1><p>各自做事，偶尔看一眼。</p></div>
+      <div class="auth-intro"><img src="${IS_NATIVE ? 'icon.png' : '/widget/icon.png'}" alt=""><h1>TickAlong</h1></div>
       <div class="tabs">
         <button class="tab ${state.authTab === 'login' ? 'active' : ''}" data-tab="login">登录</button>
         <button class="tab ${state.authTab === 'register' ? 'active' : ''}" data-tab="register">注册</button>
       </div>
-      <div class="field"><label class="label" for="auth-username">用户名</label><input class="input" id="auth-username" autocomplete="username" maxlength="20" placeholder="2–20 位中英文、数字或下划线"></div>
-      <div class="field"><label class="label" for="auth-password">密码</label><input class="input" id="auth-password" type="password" autocomplete="${state.authTab === 'register' ? 'new-password' : 'current-password'}" placeholder="至少 6 位"></div>
-      ${state.authTab === 'register' ? '<div class="field"><label class="label" for="auth-display">昵称</label><input class="input" id="auth-display" maxlength="24" autocomplete="nickname" placeholder="伙伴看到的名字"></div>' : ''}
+      <div class="field"><label class="label" for="auth-username">用户名</label><input class="input" id="auth-username" autocomplete="username" maxlength="20" ${registering ? 'placeholder="2–20 位中英文、数字或下划线"' : ''}></div>
+      <div class="field"><label class="label" for="auth-password">密码</label><input class="input" id="auth-password" type="password" ${registering ? 'autocomplete="new-password" placeholder="至少 6 位"' : 'autocomplete="current-password"'}></div>
+      ${registering ? '<div class="field"><label class="label" for="auth-display">昵称</label><input class="input" id="auth-display" maxlength="24" autocomplete="nickname"></div>' : ''}
       <button class="btn btn-block" id="auth-submit">${state.authTab === 'login' ? '登录' : '注册'}</button>
     </div>
   `;
@@ -223,18 +224,19 @@ function renderPair() {
   const myCode = waiting ? state.pairInfo.code : null;
   content.innerHTML = `
     <div class="card">
-      <div class="card-title">🤝 绑定伙伴</div><p class="muted">一次与一位伙伴共享日常，可以随时解除绑定。</p>
+      <div class="card-title">绑定伙伴</div>
       ${myCode ? `
-        <div class="muted text-center">把你的配对码发给 TA</div>
+        <div class="muted text-center">把配对码发给伙伴</div>
         <div class="pair-code">${myCode}</div>
-        <div class="muted text-center mb8">等待 TA 加入…</div>
-        <button class="btn btn-ghost btn-block btn-sm" id="pair-refresh">刷新状态</button><button class="btn btn-ghost btn-block btn-sm" id="pair-cancel">取消邀请 / 输入对方配对码</button>
+        <div class="muted text-center mb8">等待伙伴加入…</div>
+        <div class="pair-actions"><button class="btn btn-ghost btn-sm" id="pair-refresh">刷新状态</button><button class="btn btn-ghost btn-sm" id="pair-cancel">取消邀请</button></div>
       ` : `
-        <button class="btn btn-block mb8" id="pair-create">生成我的配对码</button>
-        <div class="muted text-center mb8">—— 或 ——</div>
-        <div class="field"><label class="label">输入 TA 的配对码</label>
-        <input class="input" id="pair-code-input" placeholder="6 位码" maxlength="6"></div>
-        <button class="btn btn-ghost btn-block" id="pair-join">加入</button>
+        <button class="btn btn-block" id="pair-create">生成配对码</button>
+        <div class="pair-join">
+          <div class="field"><label class="label" for="pair-code-input">伙伴的配对码</label>
+          <input class="input" id="pair-code-input" placeholder="6 位码" maxlength="6"></div>
+          <button class="btn btn-ghost btn-block" id="pair-join">加入</button>
+        </div>
       `}
       <button class="btn btn-ghost btn-block btn-sm" id="logout">退出登录</button>
     </div>
@@ -256,14 +258,16 @@ function statusExpired(st) { return st?.expired === true || Boolean(st?.expires_
 function durationOptions(selected) { return DURATIONS.map(([minutes,label]) => `<option value="${minutes}" ${minutes === selected ? 'selected' : ''}>${label}</option>`).join(''); }
 function showWelcome() {
   const panel = document.getElementById('onboarding');
-  panel.innerHTML = `<div class="overlay-heading">偶尔看一眼就好</div><p class="onboarding-copy">点自己改状态，点伙伴看计划。<br>右键自己，可以快速切换。<br>${IS_NATIVE ? '关闭小窗后，仍可从托盘打开。' : '点展开，可以查看更多。'}</p><button class="btn btn-sm btn-block" id="welcome-dismiss">知道了</button>`;
+  panel.innerHTML = `<div class="overlay-heading">小窗操作</div><p class="onboarding-copy">点自己改状态，点伙伴看计划。${IS_NATIVE ? '<br>关窗后可从托盘重新打开。' : ''}</p><button class="btn btn-sm btn-block" id="welcome-dismiss">知道了</button>`;
   panel.hidden = false;
 }
 function closeQuickStatus(restoreFocus = false) {
   const panel = document.getElementById('quick-status');
   const wasOpen = !panel.hidden;
   panel.hidden = true;
-  if (wasOpen && restoreFocus) content.querySelector('[data-person="mine"]')?.focus();
+  const trigger = content.querySelector('#my-status-card');
+  trigger?.setAttribute('aria-expanded', 'false');
+  if (wasOpen && restoreFocus) trigger?.focus();
 }
 function openQuickStatus() {
   if (state.phase !== 'main' || statusSaving) return;
@@ -272,6 +276,7 @@ function openQuickStatus() {
   const panel = document.getElementById('quick-status');
   panel.innerHTML = `<div class="overlay-heading">快速改状态<button class="icon-btn" id="quick-close" aria-label="关闭快速状态">×</button></div><div class="quick-grid">${order.map(key => `<button class="btn btn-ghost" data-quick-activity="${key}">${key === 'idle' ? '休息' : labelOf(ACTIVITY,key)}</button>`).join('')}</div><label class="duration-row">本次有效期<select id="quick-duration" aria-label="本次状态有效期">${durationOptions(state.config.statusDurationMinutes)}</select></label>`;
   panel.hidden = false;
+  content.querySelector('#my-status-card')?.setAttribute('aria-expanded', 'true');
   panel.querySelector('[data-quick-activity]')?.focus();
 }
 async function shareStatus(patch, minutes = state.config.statusDurationMinutes) {
@@ -290,15 +295,23 @@ async function shareStatus(patch, minutes = state.config.statusDurationMinutes) 
 function glancePerson(isMine) {
   const st = (isMine ? state.myStatus : state.partnerStatus) || {};
   const name = isMine ? state.me.displayName : state.partner.displayName;
-  const activity = st.custom_activity || labelOf(ACTIVITY, st.activity) || '尚未分享';
+  const activity = st.custom_activity || labelOf(ACTIVITY, st.activity) || '';
   const expired = statusExpired(st);
-  const stale = expired || !Number.isFinite(Date.parse(st.updated_at)) || Date.now() - Date.parse(st.updated_at) > 7200000;
-  const focus = labelOf(FOCUS, st.focus) || '可打扰';
-  const time = expired ? '已到期' : relativeStatusTime(st.updated_at).replace('更新', '');
-  return `<button class="glance-person ${stale ? 'is-stale' : ''}" data-person="${isMine ? 'mine' : 'partner'}" data-open-panel="${isMine ? 'status' : 'tasks'}" aria-label="${escapeHtml(name)}${isMine ? '（我）' : ''}的状态" title="${escapeHtml(name)} · ${escapeHtml(activity)} · ${expired ? '有效期已结束，待更新' : escapeHtml(focus)} · ${relativeStatusTime(st.updated_at)}${stale ? '（上次分享，可能已变化）' : ''}${isMine ? '；右键快速改状态' : ''}">
-    <span class="person-avatar" aria-hidden="true">${escapeHtml((name || '?')[0])}</span>
-    <span class="person-summary"><span class="person-top"><span class="person-name">${escapeHtml(name)}${isMine ? ' · 我' : ''}</span><span class="online-dot ${st.online && !state.syncError ? 'online' : ''}" title="最近是否使用应用"></span><span class="person-time">${time}</span></span><span class="person-activity-row"><span class="current-activity">${expired ? '待更新 · ' : stale ? '上次 · ' : ''}${escapeHtml(activity)}</span><span class="person-focus">${stale ? '' : escapeHtml(focus)}</span></span></span>
-  </button>`;
+  const updated = Date.parse(st.updated_at);
+  const hasStatus = Number.isFinite(updated) && updated > 0;
+  const stale = expired || (hasStatus && (state.syncError || Date.now() - updated >= 7200000));
+  const focus = hasStatus && !stale ? labelOf(FOCUS, st.focus) || '' : '';
+  const time = expired ? '已到期' : hasStatus ? relativeStatusTime(st.updated_at).replace('更新', '') : '';
+  const visibleActivity = !hasStatus ? '尚未分享' : (expired ? '待更新 · ' : stale ? '上次 · ' : '') + (activity || '尚未分享');
+  const identity = isMine ? name + '（我）' : name;
+  const action = isMine ? '更改我的状态' : '查看伙伴计划';
+  const summary = [identity, visibleActivity, focus, time, action].filter(Boolean).join('，');
+  return `<div class="glance-row ${isMine ? 'glance-row-mine' : 'glance-row-partner'}">
+    <button class="glance-person ${stale ? 'is-stale' : ''}" data-person="${isMine ? 'mine' : 'partner'}" ${isMine ? `id="my-status-card" aria-haspopup="dialog" aria-controls="quick-status" aria-expanded="${!document.getElementById('quick-status').hidden}"` : 'data-open-panel="tasks"'} aria-label="${escapeHtml(summary)}" title="${escapeHtml(summary)}">
+      <span class="person-avatar" aria-hidden="true">${escapeHtml(Array.from(name || '?')[0])}</span>
+      <span class="person-summary"><span class="person-top"><span class="person-name">${escapeHtml(name)}${isMine ? ' · 我' : ''}</span><span class="online-dot ${st.online && !state.syncError ? 'online' : ''}" title="最近是否使用应用"></span><span class="person-time">${time}</span><span class="card-hint" aria-hidden="true">${isMine ? '更改' : '›'}</span></span><span class="person-activity-row"><span class="current-activity">${escapeHtml(visibleActivity)}</span><span class="person-focus">${escapeHtml(focus)}</span></span></span>
+    </button>
+  </div>`;
 }
 function renderMainContent() {
   const mine = state.myStatus || {};
@@ -320,10 +333,10 @@ function renderMainContent() {
       <div class="status-row">${MOODS.map(m => `<button class="chip ${mine.mood === m.k ? 'active' : ''}" data-set-mood="${m.k}">${m.label}</button>`).join('')}</div>
     </section>
     <section id="daily-tasks" ${state.panel === 'tasks' ? '' : 'hidden'} aria-label="双方计划">
-      <div class="card"><div class="card-title">${isToday ? '今天' : escapeHtml(state.date)}的计划 <span class="muted">用底部日历选日期</span></div>${!isToday ? '<p class="muted">回看历史计划；上方仍是最近分享的状态。</p>' : ''}
+      <div class="card"><div class="card-title">${isToday ? '今天' : escapeHtml(state.date)}的计划</div>${!isToday ? '<p class="muted">历史计划 · 只读</p>' : ''}
       <div class="card-title">我 · ${myTasks.filter(t=>t.is_completed).length}/${myTasks.length}</div>
       <div class="task-add"><label class="sr-only" for="task-input">添加任务</label><input class="input" maxlength="500" id="task-input" value="${escapeHtml(state.taskDraft)}" placeholder="给自己加一件事…" ${isToday ? '' : 'disabled'}><button class="btn" id="task-add" ${isToday ? '' : 'disabled'}>添加</button></div>
-      ${myTasks.length ? myTasks.map(renderTaskItem).join('') : '<div class="empty">没有计划也没关系，按自己的节奏来。</div>'}</div>
+      ${myTasks.length ? myTasks.map(renderTaskItem).join('') : '<div class="empty">暂无计划</div>'}</div>
       <div class="card"><div class="card-title">伙伴 · ${partnerTasks.filter(t=>t.is_completed).length}/${partnerTasks.length}</div>${partnerTasks.length ? partnerTasks.map(renderTaskItem).join('') : '<div class="empty">伙伴还没有添加计划</div>'}</div>
     </section>
     <section class="card" ${state.panel === 'play' ? '' : 'hidden'} aria-label="轻松互动">
@@ -334,10 +347,8 @@ function renderMainContent() {
       ${IS_NATIVE ? `<label class="setting-row">始终置顶<input type="checkbox" id="setting-pin" ${state.config.alwaysOnTop !== false ? 'checked' : ''}></label><label class="setting-row">开机自启<input type="checkbox" id="setting-autolaunch" ${state.config.autoLaunch ? 'checked' : ''}></label>` : '<p class="muted">桌面版支持置顶、托盘隐藏与开机自启。</p>'}
       ${IS_NATIVE ? `<label class="setting-row">靠近边缘自动吸附<input type="checkbox" id="setting-snap" ${state.config.snapToEdge ? 'checked' : ''}></label><label class="setting-row">锁定窗口位置<input type="checkbox" id="setting-lock" ${state.config.positionLocked ? 'checked' : ''}></label>` : ''}
       <label class="setting-row">默认状态有效期<select id="setting-duration">${durationOptions(state.config.statusDurationMinutes)}</select></label>
-      <p class="muted">有效期用于之后分享的状态；到期显示待更新。右键自己的状态卡可临时选择本次时长。</p>
       <button class="btn btn-sm btn-ghost" id="show-help">操作提示</button>
-      <p class="muted">底部七颗色点可换主题。一次与一位伙伴共享近况，可随时解除绑定。</p>
-      <button class="btn btn-ghost btn-block" id="pair-unbind">解除当前绑定</button><button class="btn btn-ghost btn-block" id="logout">退出登录</button>
+      <div class="session-actions"><button class="btn btn-ghost" id="pair-unbind">解除绑定</button><button class="btn btn-ghost" id="logout">退出登录</button></div>
     </section>` : ''}
   `;
 }
@@ -421,6 +432,11 @@ async function refreshAll() {
 // ===== 事件 =====
 content.addEventListener('click', async (e) => {
   const t = e.target.closest('button') || e.target;
+  if (t.id === 'my-status-card') {
+    if (document.getElementById('quick-status').hidden) openQuickStatus();
+    else closeQuickStatus(true);
+    return;
+  }
   if (t.id === 'show-help') { showWelcome(); return; }
   if (t.dataset.openPanel) { await openPanel(t.dataset.openPanel); return; }
   if (t.dataset.panel) { state.panel = t.dataset.panel; render(); return; }
@@ -639,12 +655,13 @@ document.addEventListener('keydown', e => {
   if (e.key === 'Escape') {
     closeQuickStatus(true); document.getElementById('onboarding').hidden = true;
   }
-  if ((e.key === 'ContextMenu' || e.key === 'F10' && e.shiftKey) && document.activeElement?.matches('[data-person="mine"]')) {
+  const cardActivation = ['Enter', ' ', 'ContextMenu'].includes(e.key) || (e.key === 'F10' && e.shiftKey);
+  if (cardActivation && !e.repeat && document.activeElement?.matches('#my-status-card')) {
     e.preventDefault(); openQuickStatus();
   }
 });
 document.addEventListener('click', e => {
-  if (!e.target.closest('#quick-status')) closeQuickStatus();
+  if (!e.target.closest('#quick-status, #my-status-card')) closeQuickStatus();
 });
 window.addEventListener('blur', () => closeQuickStatus());
 document.getElementById('onboarding').addEventListener('click', e => {
