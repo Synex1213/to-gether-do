@@ -14,7 +14,7 @@ function renderPreservingDrafts(root, draw) {
   const drafts = new Map([...root.querySelectorAll('input, textarea')].filter(eligible).map(el => [key(el), { value: el.value, focused: el === document.activeElement, start: el.selectionStart, end: el.selectionEnd }]));
   const open = new Map([...root.querySelectorAll('details[id]')].map(el => [el.id, el.open]));
   const active = document.activeElement;
-  const glanceSelector = root.contains(active) && (active?.id === 'quick-trigger' ? '#quick-trigger' : active?.dataset.person === 'mine' ? '[data-person="mine"]' : active?.dataset.person === 'partner' ? '[data-person="partner"]' : '');
+  const glanceSelector = root.contains(active) && (active?.dataset.person === 'mine' ? '[data-person="mine"]' : active?.dataset.person === 'partner' ? '[data-person="partner"]' : '');
   const scroll = root.scrollTop;
   draw();
   for (const el of root.querySelectorAll('input, textarea')) {

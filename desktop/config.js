@@ -1,7 +1,7 @@
 'use strict';
 
 const DEFAULT_API_BASE = 'https://to-gether-do-2.onrender.com';
-const THEMES = ['blue', 'purple', 'green', 'yellow', 'pink', 'black', 'white'];
+const THEMES = ['white', 'black', 'blue', 'gray'];
 const LEGACY_API_BASES = new Set([
   'https://to-gether-do.onrender.com',
   'https://to-gether-do-1.onrender.com',
@@ -14,7 +14,7 @@ function normalizeConfig(saved) {
     autoLaunch: false,
     alwaysOnTop: true,
     ...config,
-    theme: THEMES.includes(config.theme) ? config.theme : 'green',
+    theme: THEMES.includes(config.theme) ? config.theme : 'white',
     compact: config.compact !== false,
     snapToEdge: config.snapToEdge !== false,
     positionLocked: config.positionLocked === true,

@@ -43,12 +43,13 @@ function harness({ active=true, compact=true, native=true, token=true, config={}
 }
 function input(w,id,value){const el=w.document.getElementById(id);el.value=value;el.dispatchEvent(new w.Event('input',{bubbles:true}));return el;}
 function click(w,selector){const el=w.document.querySelector(selector);assert.ok(el,selector);el.click();}
-test('default corner view has exactly two near-term rows, seven themes and no editing clutter',async()=>{
+test('default corner view has exactly two near-term rows, four themes and no editing clutter',async()=>{
   const h=harness();const {w}=h;
   try{await until(()=>w.document.querySelectorAll('.glance-person').length===2);
     assert.equal(w.document.getElementById('current-activity'),null);
     assert.equal(w.document.getElementById('task-input'),null);
-    assert.equal(w.document.querySelectorAll('.theme-dot').length,7);
+    assert.deepEqual(Array.from(w.document.querySelectorAll('.theme-dot'), b=>b.dataset.theme),['white','black','blue','gray']);
+    assert.equal(w.document.getElementById('quick-trigger'),null);
     assert.equal(w.document.getElementById('plan-date').type,'date');
     assert.equal(w.document.querySelector('.current-activity script'),null);
     assert.equal(w.document.querySelector('.current-activity').textContent,'<script>示例</script>');
@@ -86,18 +87,18 @@ test('visible quick action opens without resizing and restores keyboard focus',a
     const h=harness({native,config:{onboardingSeen:true}});
     const {w}=h;
     try {
-      await until(()=>w.document.getElementById('quick-trigger'));
-      click(w,'#quick-trigger');
-      assert.equal(w.document.getElementById('quick-trigger').getAttribute('aria-expanded'),'true');
+      await until(()=>w.document.getElementById('my-status-card'));
+      click(w,'#my-status-card');
+      assert.equal(w.document.getElementById('my-status-card').getAttribute('aria-expanded'),'true');
       assert.equal(w.document.getElementById('quick-status').hidden,false);
       assert.equal(w.document.activeElement.matches('[data-quick-activity]'),true);
       await w.__refresh();
-      assert.equal(w.document.getElementById('quick-trigger').getAttribute('aria-expanded'),'true');
+      assert.equal(w.document.getElementById('my-status-card').getAttribute('aria-expanded'),'true');
       w.document.dispatchEvent(new w.KeyboardEvent('keydown',{key:'Escape',bubbles:true}));
-      assert.equal(w.document.getElementById('quick-trigger').getAttribute('aria-expanded'),'false');
-      assert.equal(w.document.activeElement.id,'quick-trigger');
+      assert.equal(w.document.getElementById('my-status-card').getAttribute('aria-expanded'),'false');
+      assert.equal(w.document.activeElement.id,'my-status-card');
       await w.__refresh();
-      assert.equal(w.document.activeElement.id,'quick-trigger');
+      assert.equal(w.document.activeElement.id,'my-status-card');
       assert.equal(w.document.body.classList.contains('is-compact'),true);
       assert.equal(h.modes.includes('expanded'),false);
     } finally {h.dom.window.close();}
@@ -160,7 +161,7 @@ test('onboarding appears once, can be replayed, and settings keep position and d
 test('expand, edit, collapse and reopen preserve drafts and focus',async()=>{
   const h=harness();const{w}=h;
   try{await until(()=>w.document.querySelector('.glance-person'));
-    click(w,'[data-open-panel="status"]');await until(()=>w.document.getElementById('current-activity'));
+    click(w,'#btn-mode');await until(()=>w.document.getElementById('current-activity'));
     assert.equal(h.modes.at(-1),'expanded');input(w,'current-activity','尚未分享的状态');
     click(w,'[data-panel="tasks"]');input(w,'task-input','尚未提交的任务').focus();
     await w.__refresh();assert.equal(w.document.activeElement.id,'task-input');
@@ -174,7 +175,7 @@ test('expand, edit, collapse and reopen preserve drafts and focus',async()=>{
 test('themes and pin controls persist without discarding drafts',async()=>{
   const h=harness({compact:false});const{w}=h;
   try{await until(()=>w.document.getElementById('current-activity'));input(w,'current-activity','保留输入');
-    for(const theme of ['blue','purple','green','yellow','pink','black','white']){
+    for(const theme of ['white','black','blue','gray']){
       click(w,`.theme-dot[data-theme="${theme}"]`);await until(()=>w.document.documentElement.dataset.theme===theme);
       assert.equal(w.document.querySelectorAll('.theme-dot[aria-pressed="true"]').length,1);
       assert.equal(w.document.getElementById('current-activity').value,'保留输入');
