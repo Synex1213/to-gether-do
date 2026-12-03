@@ -203,16 +203,17 @@ function renderSetup() {
 }
 
 function renderAuth() {
+  const registering = state.authTab === 'register';
   content.innerHTML = `
     <div class="card">
-      <div class="auth-intro"><img src="${IS_NATIVE ? 'icon.png' : '/widget/icon.png'}" alt=""><h1>伙伴打卡</h1><p>各自做事，偶尔看一眼。</p></div>
+      <div class="auth-intro"><img src="${IS_NATIVE ? 'icon.png' : '/widget/icon.png'}" alt=""><h1>TickAlong</h1></div>
       <div class="tabs">
         <button class="tab ${state.authTab === 'login' ? 'active' : ''}" data-tab="login">登录</button>
         <button class="tab ${state.authTab === 'register' ? 'active' : ''}" data-tab="register">注册</button>
       </div>
-      <div class="field"><label class="label" for="auth-username">用户名</label><input class="input" id="auth-username" autocomplete="username" maxlength="20" placeholder="2–20 位中英文、数字或下划线"></div>
-      <div class="field"><label class="label" for="auth-password">密码</label><input class="input" id="auth-password" type="password" autocomplete="${state.authTab === 'register' ? 'new-password' : 'current-password'}" placeholder="至少 6 位"></div>
-      ${state.authTab === 'register' ? '<div class="field"><label class="label" for="auth-display">昵称</label><input class="input" id="auth-display" maxlength="24" autocomplete="nickname" placeholder="伙伴看到的名字"></div>' : ''}
+      <div class="field"><label class="label" for="auth-username">用户名</label><input class="input" id="auth-username" autocomplete="username" maxlength="20" ${registering ? 'placeholder="2–20 位中英文、数字或下划线"' : ''}></div>
+      <div class="field"><label class="label" for="auth-password">密码</label><input class="input" id="auth-password" type="password" ${registering ? 'autocomplete="new-password" placeholder="至少 6 位"' : 'autocomplete="current-password"'}></div>
+      ${registering ? '<div class="field"><label class="label" for="auth-display">昵称</label><input class="input" id="auth-display" maxlength="24" autocomplete="nickname"></div>' : ''}
       <button class="btn btn-block" id="auth-submit">${state.authTab === 'login' ? '登录' : '注册'}</button>
     </div>
   `;
@@ -223,18 +224,19 @@ function renderPair() {
   const myCode = waiting ? state.pairInfo.code : null;
   content.innerHTML = `
     <div class="card">
-      <div class="card-title">🤝 绑定伙伴</div><p class="muted">一次与一位伙伴共享日常，可以随时解除绑定。</p>
+      <div class="card-title">绑定伙伴</div>
       ${myCode ? `
-        <div class="muted text-center">把你的配对码发给 TA</div>
+        <div class="muted text-center">把配对码发给伙伴</div>
         <div class="pair-code">${myCode}</div>
-        <div class="muted text-center mb8">等待 TA 加入…</div>
-        <button class="btn btn-ghost btn-block btn-sm" id="pair-refresh">刷新状态</button><button class="btn btn-ghost btn-block btn-sm" id="pair-cancel">取消邀请 / 输入对方配对码</button>
+        <div class="muted text-center mb8">等待伙伴加入…</div>
+        <div class="pair-actions"><button class="btn btn-ghost btn-sm" id="pair-refresh">刷新状态</button><button class="btn btn-ghost btn-sm" id="pair-cancel">取消邀请</button></div>
       ` : `
-        <button class="btn btn-block mb8" id="pair-create">生成我的配对码</button>
-        <div class="muted text-center mb8">—— 或 ——</div>
-        <div class="field"><label class="label">输入 TA 的配对码</label>
-        <input class="input" id="pair-code-input" placeholder="6 位码" maxlength="6"></div>
-        <button class="btn btn-ghost btn-block" id="pair-join">加入</button>
+        <button class="btn btn-block" id="pair-create">生成配对码</button>
+        <div class="pair-join">
+          <div class="field"><label class="label" for="pair-code-input">伙伴的配对码</label>
+          <input class="input" id="pair-code-input" placeholder="6 位码" maxlength="6"></div>
+          <button class="btn btn-ghost btn-block" id="pair-join">加入</button>
+        </div>
       `}
       <button class="btn btn-ghost btn-block btn-sm" id="logout">退出登录</button>
     </div>
@@ -256,7 +258,7 @@ function statusExpired(st) { return st?.expired === true || Boolean(st?.expires_
 function durationOptions(selected) { return DURATIONS.map(([minutes,label]) => `<option value="${minutes}" ${minutes === selected ? 'selected' : ''}>${label}</option>`).join(''); }
 function showWelcome() {
   const panel = document.getElementById('onboarding');
-  panel.innerHTML = `<div class="overlay-heading">偶尔看一眼就好</div><p class="onboarding-copy">点自己的状态可更新，展开后可写具体事项。<br>点伙伴卡片查看计划。<br>${IS_NATIVE ? '关闭小窗后，仍可从托盘打开。' : '点展开，可以查看更多。'}</p><button class="btn btn-sm btn-block" id="welcome-dismiss">知道了</button>`;
+  panel.innerHTML = `<div class="overlay-heading">小窗操作</div><p class="onboarding-copy">点自己改状态，点伙伴看计划。${IS_NATIVE ? '<br>关窗后可从托盘重新打开。' : ''}</p><button class="btn btn-sm btn-block" id="welcome-dismiss">知道了</button>`;
   panel.hidden = false;
 }
 function closeQuickStatus(restoreFocus = false) {
@@ -331,10 +333,10 @@ function renderMainContent() {
       <div class="status-row">${MOODS.map(m => `<button class="chip ${mine.mood === m.k ? 'active' : ''}" data-set-mood="${m.k}">${m.label}</button>`).join('')}</div>
     </section>
     <section id="daily-tasks" ${state.panel === 'tasks' ? '' : 'hidden'} aria-label="双方计划">
-      <div class="card"><div class="card-title">${isToday ? '今天' : escapeHtml(state.date)}的计划 <span class="muted">用底部日历选日期</span></div>${!isToday ? '<p class="muted">回看历史计划；上方仍是最近分享的状态。</p>' : ''}
+      <div class="card"><div class="card-title">${isToday ? '今天' : escapeHtml(state.date)}的计划</div>${!isToday ? '<p class="muted">历史计划 · 只读</p>' : ''}
       <div class="card-title">我 · ${myTasks.filter(t=>t.is_completed).length}/${myTasks.length}</div>
       <div class="task-add"><label class="sr-only" for="task-input">添加任务</label><input class="input" maxlength="500" id="task-input" value="${escapeHtml(state.taskDraft)}" placeholder="给自己加一件事…" ${isToday ? '' : 'disabled'}><button class="btn" id="task-add" ${isToday ? '' : 'disabled'}>添加</button></div>
-      ${myTasks.length ? myTasks.map(renderTaskItem).join('') : '<div class="empty">没有计划也没关系，按自己的节奏来。</div>'}</div>
+      ${myTasks.length ? myTasks.map(renderTaskItem).join('') : '<div class="empty">暂无计划</div>'}</div>
       <div class="card"><div class="card-title">伙伴 · ${partnerTasks.filter(t=>t.is_completed).length}/${partnerTasks.length}</div>${partnerTasks.length ? partnerTasks.map(renderTaskItem).join('') : '<div class="empty">伙伴还没有添加计划</div>'}</div>
     </section>
     <section class="card" ${state.panel === 'play' ? '' : 'hidden'} aria-label="轻松互动">
@@ -345,10 +347,8 @@ function renderMainContent() {
       ${IS_NATIVE ? `<label class="setting-row">始终置顶<input type="checkbox" id="setting-pin" ${state.config.alwaysOnTop !== false ? 'checked' : ''}></label><label class="setting-row">开机自启<input type="checkbox" id="setting-autolaunch" ${state.config.autoLaunch ? 'checked' : ''}></label>` : '<p class="muted">桌面版支持置顶、托盘隐藏与开机自启。</p>'}
       ${IS_NATIVE ? `<label class="setting-row">靠近边缘自动吸附<input type="checkbox" id="setting-snap" ${state.config.snapToEdge ? 'checked' : ''}></label><label class="setting-row">锁定窗口位置<input type="checkbox" id="setting-lock" ${state.config.positionLocked ? 'checked' : ''}></label>` : ''}
       <label class="setting-row">默认状态有效期<select id="setting-duration">${durationOptions(state.config.statusDurationMinutes)}</select></label>
-      <p class="muted">有效期用于之后分享的状态；到期显示待更新。右键自己的状态卡可临时选择本次时长。</p>
       <button class="btn btn-sm btn-ghost" id="show-help">操作提示</button>
-      <p class="muted">底部七颗色点可换主题。一次与一位伙伴共享近况，可随时解除绑定。</p>
-      <button class="btn btn-ghost btn-block" id="pair-unbind">解除当前绑定</button><button class="btn btn-ghost btn-block" id="logout">退出登录</button>
+      <div class="session-actions"><button class="btn btn-ghost" id="pair-unbind">解除绑定</button><button class="btn btn-ghost" id="logout">退出登录</button></div>
     </section>` : ''}
   `;
 }

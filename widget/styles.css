@@ -17,7 +17,7 @@ body.position-locked .titlebar { -webkit-app-region:no-drag; }
 body.is-compact .app { max-width:min(260px,100%); }
 .titlebar { flex-shrink:0; height:34px; padding:0 7px 0 10px; display:flex; align-items:center; justify-content:space-between; background:var(--header); -webkit-app-region:drag; }
 .title-left { display:flex; align-items:center; gap:6px; min-width:0; }
-.title-icon { width:21px; height:21px; object-fit:contain; border-radius:0; background:none; }
+.title-icon { display:block; flex:none; width:20px; height:20px; }
 .title-text { font-size:12px; font-weight:650; white-space:nowrap; }
 .title-actions { display:flex; gap:1px; -webkit-app-region:no-drag; }
 .win-btn { width:23px; height:24px; padding:0; background:none; border:0; color:var(--ink); border-radius:5px; font-size:16px; }
@@ -104,7 +104,9 @@ body.is-compact .app { max-width:min(260px,100%); }
 .auth-intro { text-align:center; margin:6px 0 14px; }
 .auth-intro img { display:block; width:48px; height:48px; object-fit:contain; margin:0 auto 5px; }
 .auth-intro h1 { font-size:16px; margin:0; }
-.auth-intro p { color:var(--muted); font-size:10px; margin:4px 0; }
+.pair-join, .session-actions { margin-top:12px; padding-top:11px; border-top:1px solid var(--line); }
+.pair-actions, .session-actions { display:flex; gap:6px; }
+.pair-actions > button, .session-actions > button { flex:1; }
 .web-host { background:var(--surface); display:flex; justify-content:flex-end; align-items:flex-start; padding:22px; min-height:100vh; height:auto; }
 .web-host .app { width:340px; height:560px; max-width:100%; box-shadow:0 10px 35px #25323b14; }
 .web-host.is-compact .app { width:260px; height:244px; }
@@ -115,7 +117,6 @@ body.is-compact .app { max-width:min(260px,100%); }
 
 .pin-btn { width:29px; font-size:10px; }
 .pin-btn[aria-pressed="true"] { background:var(--hover); }
-[data-theme="black"] .title-icon, [data-theme="black"] .auth-intro img { filter:brightness(0) invert(.85); }
 .small-overlay { position:absolute; z-index:12; left:9px; right:9px; bottom:39px; padding:10px; border:1px solid var(--line); border-radius:10px; background:var(--card); box-shadow:0 4px 16px #25323b20; font-size:11px; }
 .overlay-heading { display:flex; justify-content:space-between; align-items:center; margin-bottom:6px; font-weight:600; }
 .quick-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:5px; }
@@ -124,11 +125,7 @@ body.is-compact .app { max-width:min(260px,100%); }
 .duration-row select, .setting-row select { max-width:140px; border:1px solid var(--line); border-radius:5px; padding:3px; background:var(--bg); color:var(--ink); }
 .onboarding-copy { margin:0 0 8px; color:var(--muted); line-height:1.6; }
 
-/* Keep the exact compact geometry; improve the mark, contrast and control feedback. */
-.brand-mark { width:21px; height:23px; overflow:hidden; display:grid; place-items:center; flex-shrink:0; }
-.brand-mark .title-icon { width:33px; height:33px; max-width:none; }
 .connection-state { width:5px; color:var(--muted); font-size:20px; line-height:1; }
-.auth-intro img { transform:scale(1.5); margin-block:12px; }
 .glance-person, .btn, .chip, .panel-tabs button, .theme-dot { transition:background .18s,border-color .18s,box-shadow .18s; }
 .glance-person:hover { background:var(--hover); }
 .btn:not(.btn-ghost):hover { filter:brightness(.94); }
