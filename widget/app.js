@@ -256,22 +256,27 @@ function statusExpired(st) { return st?.expired === true || Boolean(st?.expires_
 function durationOptions(selected) { return DURATIONS.map(([minutes,label]) => `<option value="${minutes}" ${minutes === selected ? 'selected' : ''}>${label}</option>`).join(''); }
 function showWelcome() {
   const panel = document.getElementById('onboarding');
-  panel.innerHTML = `<div class="overlay-heading">偶尔看一眼就好</div><p class="onboarding-copy">点自己改状态，点伙伴看计划。<br>右键自己，可以快速切换。<br>${IS_NATIVE ? '关闭小窗后，仍可从托盘打开。' : '点展开，可以查看更多。'}</p><button class="btn btn-sm btn-block" id="welcome-dismiss">知道了</button>`;
+  panel.innerHTML = `<div class="overlay-heading">偶尔看一眼就好</div><p class="onboarding-copy">点「快改」随手更新，点自己的卡片写具体事项。<br>点伙伴卡片查看计划。<br>${IS_NATIVE ? '关闭小窗后，仍可从托盘打开。' : '点展开，可以查看更多。'}</p><button class="btn btn-sm btn-block" id="welcome-dismiss">知道了</button>`;
   panel.hidden = false;
 }
 function closeQuickStatus(restoreFocus = false) {
   const panel = document.getElementById('quick-status');
   const wasOpen = !panel.hidden;
   panel.hidden = true;
-  if (wasOpen && restoreFocus) content.querySelector('[data-person="mine"]')?.focus();
+  const trigger = content.querySelector('#quick-trigger');
+  trigger?.setAttribute('aria-expanded', 'false');
+  if (wasOpen && restoreFocus) (quickReturnFocus === 'trigger' ? trigger : content.querySelector('[data-person="mine"]'))?.focus();
 }
-function openQuickStatus() {
+let quickReturnFocus = 'card';
+function openQuickStatus(returnFocus = 'card') {
   if (state.phase !== 'main' || statusSaving) return;
+  quickReturnFocus = returnFocus;
   document.getElementById('onboarding').hidden = true;
   const order = [...new Set([...state.config.recentActivities, 'study','work','eat','idle','sleep','commute'])];
   const panel = document.getElementById('quick-status');
   panel.innerHTML = `<div class="overlay-heading">快速改状态<button class="icon-btn" id="quick-close" aria-label="关闭快速状态">×</button></div><div class="quick-grid">${order.map(key => `<button class="btn btn-ghost" data-quick-activity="${key}">${key === 'idle' ? '休息' : labelOf(ACTIVITY,key)}</button>`).join('')}</div><label class="duration-row">本次有效期<select id="quick-duration" aria-label="本次状态有效期">${durationOptions(state.config.statusDurationMinutes)}</select></label>`;
   panel.hidden = false;
+  content.querySelector('#quick-trigger')?.setAttribute('aria-expanded', 'true');
   panel.querySelector('[data-quick-activity]')?.focus();
 }
 async function shareStatus(patch, minutes = state.config.statusDurationMinutes) {
@@ -290,15 +295,24 @@ async function shareStatus(patch, minutes = state.config.statusDurationMinutes) 
 function glancePerson(isMine) {
   const st = (isMine ? state.myStatus : state.partnerStatus) || {};
   const name = isMine ? state.me.displayName : state.partner.displayName;
-  const activity = st.custom_activity || labelOf(ACTIVITY, st.activity) || '尚未分享';
+  const activity = st.custom_activity || labelOf(ACTIVITY, st.activity) || '';
   const expired = statusExpired(st);
-  const stale = expired || !Number.isFinite(Date.parse(st.updated_at)) || Date.now() - Date.parse(st.updated_at) > 7200000;
-  const focus = labelOf(FOCUS, st.focus) || '可打扰';
-  const time = expired ? '已到期' : relativeStatusTime(st.updated_at).replace('更新', '');
-  return `<button class="glance-person ${stale ? 'is-stale' : ''}" data-person="${isMine ? 'mine' : 'partner'}" data-open-panel="${isMine ? 'status' : 'tasks'}" aria-label="${escapeHtml(name)}${isMine ? '（我）' : ''}的状态" title="${escapeHtml(name)} · ${escapeHtml(activity)} · ${expired ? '有效期已结束，待更新' : escapeHtml(focus)} · ${relativeStatusTime(st.updated_at)}${stale ? '（上次分享，可能已变化）' : ''}${isMine ? '；右键快速改状态' : ''}">
-    <span class="person-avatar" aria-hidden="true">${escapeHtml((name || '?')[0])}</span>
-    <span class="person-summary"><span class="person-top"><span class="person-name">${escapeHtml(name)}${isMine ? ' · 我' : ''}</span><span class="online-dot ${st.online && !state.syncError ? 'online' : ''}" title="最近是否使用应用"></span><span class="person-time">${time}</span></span><span class="person-activity-row"><span class="current-activity">${expired ? '待更新 · ' : stale ? '上次 · ' : ''}${escapeHtml(activity)}</span><span class="person-focus">${stale ? '' : escapeHtml(focus)}</span></span></span>
-  </button>`;
+  const updated = Date.parse(st.updated_at);
+  const hasStatus = Number.isFinite(updated) && updated > 0;
+  const stale = expired || (hasStatus && (state.syncError || Date.now() - updated >= 7200000));
+  const focus = hasStatus && !stale ? labelOf(FOCUS, st.focus) || '' : '';
+  const time = expired ? '已到期' : hasStatus ? relativeStatusTime(st.updated_at).replace('更新', '') : '';
+  const visibleActivity = !hasStatus ? '尚未分享' : (expired ? '待更新 · ' : stale ? '上次 · ' : '') + (activity || '尚未分享');
+  const identity = isMine ? name + '（我）' : name;
+  const action = isMine ? '打开状态编辑' : '查看伙伴计划';
+  const summary = [identity, visibleActivity, focus, time, action].filter(Boolean).join('，');
+  return `<div class="glance-row ${isMine ? 'glance-row-mine' : 'glance-row-partner'}">
+    <button class="glance-person ${stale ? 'is-stale' : ''}" data-person="${isMine ? 'mine' : 'partner'}" data-open-panel="${isMine ? 'status' : 'tasks'}" aria-label="${escapeHtml(summary)}" title="${escapeHtml(summary)}">
+      <span class="person-avatar" aria-hidden="true">${escapeHtml(Array.from(name || '?')[0])}</span>
+      <span class="person-summary"><span class="person-top"><span class="person-name">${escapeHtml(name)}${isMine ? ' · 我' : ''}</span><span class="online-dot ${st.online && !state.syncError ? 'online' : ''}" title="最近是否使用应用"></span><span class="person-time">${time}</span></span><span class="person-activity-row"><span class="current-activity">${escapeHtml(visibleActivity)}</span><span class="person-focus">${escapeHtml(focus)}</span></span></span>
+    </button>
+    ${isMine ? `<button type="button" class="quick-trigger" id="quick-trigger" aria-label="快速改状态" aria-haspopup="dialog" aria-controls="quick-status" aria-expanded="${!document.getElementById('quick-status').hidden}">快改</button>` : ''}
+  </div>`;
 }
 function renderMainContent() {
   const mine = state.myStatus || {};
@@ -421,6 +435,11 @@ async function refreshAll() {
 // ===== 事件 =====
 content.addEventListener('click', async (e) => {
   const t = e.target.closest('button') || e.target;
+  if (t.id === 'quick-trigger') {
+    if (document.getElementById('quick-status').hidden) openQuickStatus('trigger');
+    else closeQuickStatus(true);
+    return;
+  }
   if (t.id === 'show-help') { showWelcome(); return; }
   if (t.dataset.openPanel) { await openPanel(t.dataset.openPanel); return; }
   if (t.dataset.panel) { state.panel = t.dataset.panel; render(); return; }
@@ -644,7 +663,7 @@ document.addEventListener('keydown', e => {
   }
 });
 document.addEventListener('click', e => {
-  if (!e.target.closest('#quick-status')) closeQuickStatus();
+  if (!e.target.closest('#quick-status, #quick-trigger')) closeQuickStatus();
 });
 window.addEventListener('blur', () => closeQuickStatus());
 document.getElementById('onboarding').addEventListener('click', e => {

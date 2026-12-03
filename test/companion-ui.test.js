@@ -81,6 +81,46 @@ test('right click and keyboard quickly share a timed status without expanding; r
     assert.equal(w.document.getElementById('quick-status').hidden,true);assert.equal(w.document.activeElement.dataset.person,'mine');
   } finally {h.dom.window.close();}
 });
+test('visible quick action opens without resizing and restores keyboard focus',async()=>{
+  for (const native of [true,false]) {
+    const h=harness({native,config:{onboardingSeen:true}});
+    const {w}=h;
+    try {
+      await until(()=>w.document.getElementById('quick-trigger'));
+      click(w,'#quick-trigger');
+      assert.equal(w.document.getElementById('quick-trigger').getAttribute('aria-expanded'),'true');
+      assert.equal(w.document.getElementById('quick-status').hidden,false);
+      assert.equal(w.document.activeElement.matches('[data-quick-activity]'),true);
+      await w.__refresh();
+      assert.equal(w.document.getElementById('quick-trigger').getAttribute('aria-expanded'),'true');
+      w.document.dispatchEvent(new w.KeyboardEvent('keydown',{key:'Escape',bubbles:true}));
+      assert.equal(w.document.getElementById('quick-trigger').getAttribute('aria-expanded'),'false');
+      assert.equal(w.document.activeElement.id,'quick-trigger');
+      await w.__refresh();
+      assert.equal(w.document.activeElement.id,'quick-trigger');
+      assert.equal(w.document.body.classList.contains('is-compact'),true);
+      assert.equal(h.modes.includes('expanded'),false);
+    } finally {h.dom.window.close();}
+  }
+});
+
+test('unshared and offline cached statuses do not imply the partner is available',async()=>{
+  const h=harness({config:{onboardingSeen:true}});
+  try {
+    await until(()=>h.w.document.querySelector('[data-person="partner"]'));
+    const partner=()=>h.w.document.querySelector('[data-person="partner"]');
+    assert.match(partner().getAttribute('aria-label'),/可打扰.*查看伙伴计划/);
+    h.setOffline(true);
+    await h.w.__refresh();
+    assert.match(partner().getAttribute('aria-label'),/上次 ·/);
+    assert.doesNotMatch(partner().getAttribute('aria-label'),/可打扰/);
+    delete h.statuses.theirs.updated_at;
+    h.setOffline(false);
+    await h.w.__refresh();
+    assert.equal(partner().querySelector('.current-activity').textContent,'尚未分享');
+    assert.equal(partner().querySelector('.person-focus').textContent,'');
+  } finally {h.dom.window.close();}
+});
 test('expiry stays expired during refresh; quick menu and drafts survive offline retry',async()=>{
   const h=harness({config:{onboardingSeen:true}});const {w}=h;
   try {await until(()=>w.document.querySelector('[data-person="mine"]'));

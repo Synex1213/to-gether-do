@@ -152,3 +152,17 @@ select:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
 
 html, body { color-scheme:light; }
 [data-theme="black"] .app { color-scheme:dark; }
+
+/* Two glance rows, with a discoverable action that does not expand the widget. */
+.glance-row { position:relative; min-width:0; }
+.glance-person { border-color:var(--line); }
+.glance-row-partner .glance-person { background:var(--card); }
+.glance-row-partner .person-avatar { background:var(--accent); color:var(--accent-ink); }
+.glance-row .glance-person:hover { background:var(--hover); }
+.glance-row .person-name { max-width:none; min-width:0; }
+.glance-row .current-activity { font-weight:600; }
+.glance-row .person-focus:empty { display:none; }
+.glance-row-mine .glance-person { padding-right:49px; }
+.glance-row-mine .person-avatar { width:24px; height:24px; }
+.quick-trigger { position:absolute; right:7px; top:50%; transform:translateY(-50%); min-width:36px; min-height:26px; padding:3px; border:1px solid var(--line); border-radius:6px; background:var(--card); color:var(--accent); font-size:10px; font-weight:650; }
+.quick-trigger:hover, .quick-trigger[aria-expanded="true"] { background:var(--header); border-color:var(--accent); }
