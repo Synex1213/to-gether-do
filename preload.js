@@ -3,6 +3,7 @@
 const { contextBridge, ipcRenderer } = require('electron');
 
 contextBridge.exposeInMainWorld('widget', {
+  openLamp: () => ipcRenderer.invoke('lamp:open'),
   getConfig: () => ipcRenderer.invoke('config:get'),
   setConfig: (patch) => ipcRenderer.invoke('config:set', patch),
   setMode: (mode) => ipcRenderer.invoke('window:mode', mode),

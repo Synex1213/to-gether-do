@@ -93,6 +93,12 @@ async function transaction(work) {
 }
 
 const SCHEMA_SQL = [
+  `CREATE TABLE IF NOT EXISTS lamp_rooms (
+    invite text PRIMARY KEY, owner_key text NOT NULL, guest_key text,
+    note text NOT NULL, seat text NOT NULL,
+    host_end timestamptz NOT NULL, guest_end timestamptz
+  )`,
+  `CREATE INDEX IF NOT EXISTS idx_lamp_end ON lamp_rooms(host_end)`,
   `CREATE TABLE IF NOT EXISTS users (
      id text PRIMARY KEY,
      username text UNIQUE NOT NULL,

@@ -9,6 +9,7 @@ const path = require('path');
 const fs = require('fs');
 
 let mainWindow = null;
+let lampWindow = null;
 let tray = null;
 let updateController = { checkForUpdates: async () => false };
 
@@ -30,14 +31,9 @@ function writeConfig(cfg) {
   }
 }
 
-// Original transparent artwork contains large margins. Fit its visible mark at
-// render time, retaining the untouched source and alpha channel.
 function appIcon(size) {
-  let icon = nativeImage.createFromPath(path.join(__dirname, 'build', 'icon.png'));
-  if (icon.getSize().width === 2048 && icon.getSize().height === 2048) {
-    icon = icon.crop({x:360,y:360,width:1350,height:1350});
-  }
-  return icon.resize({width:size,height:size});
+  return nativeImage.createFromPath(path.join(__dirname, 'build', 'icon.png'))
+    .resize({ width:size, height:size, quality:'best' });
 }
 
 function createWindow() {
@@ -142,7 +138,7 @@ function updateTrayMenu() {
 
 function createTray() {
   tray = new Tray(appIcon(20));
-  tray.setToolTip('伙伴打卡');
+  tray.setToolTip('TickAlong · 伙伴打卡');
   updateTrayMenu();
   tray.on('click', () => {
     if (!mainWindow) return;
@@ -152,6 +148,29 @@ function createTray() {
 }
 
 // ===== IPC =====
+ipcMain.handle('lamp:open', async (event) => {
+  if (event.sender !== mainWindow?.webContents) return false;
+  if (lampWindow && !lampWindow.isDestroyed()) {
+    lampWindow.show();
+    lampWindow.focus();
+    return true;
+  }
+  const endpoint = new URL(readConfig().apiBase);
+  if (endpoint.protocol !== 'https:' &&
+      !(endpoint.protocol === 'http:' && ['localhost', '127.0.0.1'].includes(endpoint.hostname))) return false;
+  lampWindow = new BrowserWindow({
+    width: 398, height: 800, minWidth: 334, minHeight: 520, show: false,
+    title: 'TickAlong · 雨夜图书馆', backgroundColor: '#0a142b', icon: appIcon(256),
+    autoHideMenuBar: true, alwaysOnTop: readConfig().alwaysOnTop !== false,
+    webPreferences: { sandbox: true, contextIsolation: true, nodeIntegration: false, partition: 'persist:tickalong-lamp' },
+  });
+  lampWindow.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
+  lampWindow.webContents.on('will-navigate', e => e.preventDefault());
+  lampWindow.on('closed', () => { lampWindow = null; });
+  lampWindow.once('ready-to-show', () => lampWindow?.show());
+  await lampWindow.loadFile(path.join(__dirname, 'widget', 'lamp', 'index.html'), { query: { server: endpoint.origin } });
+  return true;
+});
 ipcMain.handle('config:get', () => readConfig());
 
 ipcMain.handle('config:set', (_e, patch) => {

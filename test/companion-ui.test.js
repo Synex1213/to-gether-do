@@ -43,12 +43,13 @@ function harness({ active=true, compact=true, native=true, token=true, config={}
 }
 function input(w,id,value){const el=w.document.getElementById(id);el.value=value;el.dispatchEvent(new w.Event('input',{bubbles:true}));return el;}
 function click(w,selector){const el=w.document.querySelector(selector);assert.ok(el,selector);el.click();}
-test('default corner view has exactly two near-term rows, seven themes and no editing clutter',async()=>{
+test('default corner view has exactly two near-term rows, four themes and no editing clutter',async()=>{
   const h=harness();const {w}=h;
   try{await until(()=>w.document.querySelectorAll('.glance-person').length===2);
     assert.equal(w.document.getElementById('current-activity'),null);
     assert.equal(w.document.getElementById('task-input'),null);
-    assert.equal(w.document.querySelectorAll('.theme-dot').length,7);
+    assert.deepEqual(Array.from(w.document.querySelectorAll('.theme-dot'), b=>b.dataset.theme),['white','black','blue','gray']);
+    assert.equal(w.document.getElementById('quick-trigger'),null);
     assert.equal(w.document.getElementById('plan-date').type,'date');
     assert.equal(w.document.querySelector('.current-activity script'),null);
     assert.equal(w.document.querySelector('.current-activity').textContent,'<script>示例</script>');
@@ -79,6 +80,46 @@ test('right click and keyboard quickly share a timed status without expanding; r
     assert.equal(w.document.getElementById('quick-status').hidden,false);
     w.document.dispatchEvent(new w.KeyboardEvent('keydown',{key:'Escape',bubbles:true}));
     assert.equal(w.document.getElementById('quick-status').hidden,true);assert.equal(w.document.activeElement.dataset.person,'mine');
+  } finally {h.dom.window.close();}
+});
+test('visible quick action opens without resizing and restores keyboard focus',async()=>{
+  for (const native of [true,false]) {
+    const h=harness({native,config:{onboardingSeen:true}});
+    const {w}=h;
+    try {
+      await until(()=>w.document.getElementById('my-status-card'));
+      click(w,'#my-status-card');
+      assert.equal(w.document.getElementById('my-status-card').getAttribute('aria-expanded'),'true');
+      assert.equal(w.document.getElementById('quick-status').hidden,false);
+      assert.equal(w.document.activeElement.matches('[data-quick-activity]'),true);
+      await w.__refresh();
+      assert.equal(w.document.getElementById('my-status-card').getAttribute('aria-expanded'),'true');
+      w.document.dispatchEvent(new w.KeyboardEvent('keydown',{key:'Escape',bubbles:true}));
+      assert.equal(w.document.getElementById('my-status-card').getAttribute('aria-expanded'),'false');
+      assert.equal(w.document.activeElement.id,'my-status-card');
+      await w.__refresh();
+      assert.equal(w.document.activeElement.id,'my-status-card');
+      assert.equal(w.document.body.classList.contains('is-compact'),true);
+      assert.equal(h.modes.includes('expanded'),false);
+    } finally {h.dom.window.close();}
+  }
+});
+
+test('unshared and offline cached statuses do not imply the partner is available',async()=>{
+  const h=harness({config:{onboardingSeen:true}});
+  try {
+    await until(()=>h.w.document.querySelector('[data-person="partner"]'));
+    const partner=()=>h.w.document.querySelector('[data-person="partner"]');
+    assert.match(partner().getAttribute('aria-label'),/可打扰.*查看伙伴计划/);
+    h.setOffline(true);
+    await h.w.__refresh();
+    assert.match(partner().getAttribute('aria-label'),/上次 ·/);
+    assert.doesNotMatch(partner().getAttribute('aria-label'),/可打扰/);
+    delete h.statuses.theirs.updated_at;
+    h.setOffline(false);
+    await h.w.__refresh();
+    assert.equal(partner().querySelector('.current-activity').textContent,'尚未分享');
+    assert.equal(partner().querySelector('.person-focus').textContent,'');
   } finally {h.dom.window.close();}
 });
 test('expiry stays expired during refresh; quick menu and drafts survive offline retry',async()=>{
@@ -120,7 +161,7 @@ test('onboarding appears once, can be replayed, and settings keep position and d
 test('expand, edit, collapse and reopen preserve drafts and focus',async()=>{
   const h=harness();const{w}=h;
   try{await until(()=>w.document.querySelector('.glance-person'));
-    click(w,'[data-open-panel="status"]');await until(()=>w.document.getElementById('current-activity'));
+    click(w,'#btn-mode');await until(()=>w.document.getElementById('current-activity'));
     assert.equal(h.modes.at(-1),'expanded');input(w,'current-activity','尚未分享的状态');
     click(w,'[data-panel="tasks"]');input(w,'task-input','尚未提交的任务').focus();
     await w.__refresh();assert.equal(w.document.activeElement.id,'task-input');
@@ -134,7 +175,7 @@ test('expand, edit, collapse and reopen preserve drafts and focus',async()=>{
 test('themes and pin controls persist without discarding drafts',async()=>{
   const h=harness({compact:false});const{w}=h;
   try{await until(()=>w.document.getElementById('current-activity'));input(w,'current-activity','保留输入');
-    for(const theme of ['blue','purple','green','yellow','pink','black','white']){
+    for(const theme of ['white','black','blue','gray']){
       click(w,`.theme-dot[data-theme="${theme}"]`);await until(()=>w.document.documentElement.dataset.theme===theme);
       assert.equal(w.document.querySelectorAll('.theme-dot[aria-pressed="true"]').length,1);
       assert.equal(w.document.getElementById('current-activity').value,'保留输入');

@@ -1,0 +1,17 @@
+{
+  "name": "TickAlong · 雨夜图书馆",
+  "short_name": "TickAlong",
+  "id": "/lamp/",
+  "scope": "/lamp/",
+  "start_url": "/lamp/",
+  "display": "standalone",
+  "background_color": "#0a142b",
+  "theme_color": "#0a142b",
+  "icons": [
+    {
+      "src": "/icon.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}

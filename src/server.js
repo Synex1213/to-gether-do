@@ -40,6 +40,7 @@ app.use('/api', (req,res,next) => {
   if (req.path === '/release' || readiness.ready) return next();
   return unavailable(res);
 });
+app.use('/api/lamps', require('./routes/lamps.routes'));
 app.use('/api/auth', require('./routes/auth.routes'));
 app.use('/api/pair', require('./routes/pair.routes'));
 app.use('/api/tasks', require('./routes/tasks.routes'));
@@ -54,6 +55,9 @@ app.get('/download/windows', async (_req, res, next) => {
 });
 
 const publicDir = path.join(__dirname, '..', 'public');
+app.use('/lamp', express.static(path.join(__dirname, '..', 'widget', 'lamp'), {
+  setHeaders: res => res.set('Referrer-Policy', 'no-referrer')
+}));
 app.use('/widget', express.static(path.join(__dirname, '..', 'widget')));
 app.use(express.static(publicDir));
 
