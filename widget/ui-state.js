@@ -13,6 +13,8 @@ function renderPreservingDrafts(root, draw) {
   const eligible = el => !['password', 'hidden', 'checkbox'].includes(el.type) && !/auth-|setup-|pair-|username|password|displayName|code/.test(el.id || el.name);
   const drafts = new Map([...root.querySelectorAll('input, textarea')].filter(eligible).map(el => [key(el), { value: el.value, focused: el === document.activeElement, start: el.selectionStart, end: el.selectionEnd }]));
   const open = new Map([...root.querySelectorAll('details[id]')].map(el => [el.id, el.open]));
+  const active = document.activeElement;
+  const glanceSelector = root.contains(active) && (active?.dataset.person === 'mine' ? '[data-person="mine"]' : active?.dataset.person === 'partner' ? '[data-person="partner"]' : '');
   const scroll = root.scrollTop;
   draw();
   for (const el of root.querySelectorAll('input, textarea')) {
@@ -22,5 +24,6 @@ function renderPreservingDrafts(root, draw) {
     if (draft.focused) { el.focus({ preventScroll: true }); if (el.setSelectionRange && draft.start !== null) el.setSelectionRange(draft.start, draft.end); }
   }
   for (const el of root.querySelectorAll('details[id]')) if (open.has(el.id)) el.open = open.get(el.id);
+  if (glanceSelector) root.querySelector(glanceSelector)?.focus({ preventScroll: true });
   root.scrollTop = scroll;
 }

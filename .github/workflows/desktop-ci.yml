@@ -21,6 +21,8 @@ jobs:
         run: npm ci --include=dev --no-audit --no-fund
       - name: Test server and desktop updater
         run: npm test
+      - name: Verify the native lamp room against an isolated API
+        run: node scripts/smoke-desktop.cjs
       - name: Package Windows NSIS without publishing
         run: npx electron-builder --win nsis --publish never
         env:

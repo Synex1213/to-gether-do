@@ -1,0 +1,39 @@
+/* The landing scene is a local, reversible preview. No invitation is created here. */
+.night{background:#09142b;color:#f6f9ff}
+.night .site-header{border:0;display:flex;justify-content:space-between;align-items:center;flex-direction:row;gap:14px;padding:0}
+.night nav{color:#c9d6ee}.night nav a:hover{color:#ffdc99}
+.night .top-link{border:1px solid #d6e8ff55;border-radius:40px;padding:9px 18px}
+.night .brand{font-size:23px;letter-spacing:-.8px}
+.night .hero{width:min(1250px,calc(100% - 60px));display:grid;grid-template-columns:42% 58%;gap:0;padding:22px 0 58px;position:relative;text-align:left}
+.night .hero-copy{z-index:1;padding-left:clamp(0px,calc((100vw - 1180px)/2),65px);width:115%}
+.eyebrow{display:flex;align-items:center;gap:9px;color:#adc6ee;font-size:14px;letter-spacing:.22em;margin-bottom:24px}
+.eyebrow i{width:7px;height:7px;background:#ffda90;border-radius:50%;box-shadow:0 0 14px #ffd290}
+.night h1{color:#fff;line-height:1.28;font-size:clamp(39px,4.25vw,61px);letter-spacing:0}
+.night h1 span{color:#ffda93}.night .hero-description{color:#bdd0eb;margin:22px 0 32px;line-height:1.95}
+.night .hero-actions{justify-content:flex-start}.night .button{background:#ffda93;color:#19213a;min-width:158px;border-radius:40px;font-size:15px}
+.night .button-outline{background:transparent;color:#eef5ff;border-color:#71829f}
+.night .button:hover{background:#fff;color:#142440}
+.night-art{position:relative;aspect-ratio:1.5;background:center/cover url('/lamp/room.webp');border-radius:22px;isolation:isolate;mask-image:linear-gradient(90deg,transparent,#000 22%);overflow:hidden}
+.night-art:before{content:"";position:absolute;inset:0;background:inherit;mask-image:radial-gradient(ellipse 22% 29% at 70% 61%,#000 46%,transparent 98%);filter:grayscale(.92) sepia(.65) hue-rotate(172deg) saturate(2.8) brightness(.36);transition:opacity .6s}
+.night-art.lit:before{opacity:0}
+#try-light{position:absolute;right:7%;top:29%;width:48%;height:65%;display:flex;justify-content:center;align-items:flex-end;border:0;background:none}
+#try-light span{color:white;background:#081933db;border:1px solid #ffffff67;border-radius:40px;font-size:13px;padding:9px 16px;backdrop-filter:blur(8px);transition:.25s}
+#try-light:hover span,#try-light[aria-pressed=true] span{background:#ffe0a0;color:#102046}
+.product-section{border:0;padding-top:62px}.section-heading{align-items:center;margin-bottom:30px}.section-heading p{margin-top:9px}
+.download-group{text-align:center}.download-group .button{min-height:44px;min-width:185px}.download-group .release-meta{font-size:11px}
+.pair-demo{display:grid;grid-template-columns:1fr 1.14fr;gap:20px}.desk-sample{border-radius:18px;position:relative;overflow:hidden;min-height:380px;background:linear-gradient(180deg,#071431d9,transparent 60%),url('/lamp/room.webp') 40% center/cover;color:white;padding:32px}
+.desk-sample strong{font-size:24px}.desk-sample p{margin:10px 0;font-size:14px;color:#eef4ff}
+.desk-sample .desktop-widget{right:7%;bottom:32px;translate:none}
+.night .service-notice{color:#ffdda6;background:transparent}
+@media(max-width:950px){.night .hero{width:92%;grid-template-columns:45% 55%}.night .hero-description{font-size:14px}.night .button{min-width:126px;font-size:14px}.night h1{font-size:4.6vw}.pair-demo{grid-template-columns:1fr 1.2fr}.desk-sample{padding:22px}.pair-demo .demo-toolbar{padding:8px;gap:5px}.night nav{gap:18px}}
+@media(max-width:740px){
+.wrap,.night .site-header{width:calc(100% - 36px)}.night .brand{font-size:19px}.night nav a:not(.top-link){display:none}.night .site-header{min-height:62px}
+.night .top-link{padding:7px 13px;font-size:12px}
+.night .hero{display:flex;flex-direction:column;align-items:stretch;width:100%;padding:0 0 32px}
+.night .hero-copy{width:100%;padding:12px 24px 0;order:2;margin-top:-14px}.night-art{border-radius:0;mask-image:linear-gradient(0deg,transparent,#000 21%);order:1}
+.night .eyebrow{display:none}.night h1{font-size:clamp(30px,8.5vw,41px)}.night .hero-description{margin:12px 0 20px;text-align:left;line-height:1.85}
+.night .hero-actions{display:flex;flex-direction:row;gap:10px}.night .hero-actions .button{width:auto;min-width:0;flex:1;padding:0 8px;font-size:14px;min-height:46px}
+#try-light{height:58%}#try-light span{padding:7px 12px;font-size:12px}
+.pair-demo{grid-template-columns:minmax(0,1fr)}.desk-sample{min-height:360px}.desk-sample .desktop-widget{right:50%;translate:50% 0;bottom:15px}.desk-sample strong{font-size:19px}
+.product-section{padding-top:36px}.section-heading{gap:18px}.download-group{text-align:left}.section-heading h2{font-size:24px}.section-heading p{line-height:1.7}
+}

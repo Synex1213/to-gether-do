@@ -20,20 +20,21 @@ test('homepage is a product demo with working download links and never reads acc
     assert.equal(h.w.document.querySelector('[data-widget="hero"] .product-widget').classList.contains('compact'),true);
     for(const link of h.w.document.querySelectorAll('a[href="/download/windows"]')) assert.match(link.textContent,/下载|开始/);
     assert.deepEqual(h.calls,['/api/release','/api/health']);
-    assert.match(h.w.document.getElementById('demo').textContent,/所有内容都是示例/);
+    assert.match(h.w.document.getElementById('demo').textContent,/示例数据/);
     assert.equal(h.w.localStorage.length,0);
   }finally{h.dom.window.close();}
 });
-test('all seven demo themes update both windows; feature tabs support keyboard and retain demo drafts',()=>{
+test('all four desktop themes update both demo windows; feature tabs support keyboard and retain demo drafts',()=>{
   const h=harness();const {w}=h;
   try{
-    for(const theme of ['blue','purple','green','yellow','pink','black','white']){
+    assert.equal(w.document.querySelectorAll('#theme-palette [data-theme-key]').length,4);
+    for(const theme of ['white','black','blue','gray']){
       h.click(`#theme-palette [data-theme-key="${theme}"]`);
       assert.equal(w.document.querySelectorAll(`.product-widget[data-theme="${theme}"]`).length,2);
       assert.equal(w.document.querySelectorAll('#theme-palette [aria-pressed="true"]').length,1);
     }
     const input=w.document.querySelector('[name="activity"]');input.value='尚未提交';input.dispatchEvent(new w.Event('input',{bubbles:true}));
-    const tab=w.document.getElementById('feature-status');tab.focus();tab.dispatchEvent(new w.KeyboardEvent('keydown',{key:'ArrowDown',bubbles:true}));
+    const tab=w.document.getElementById('feature-status');tab.focus();tab.dispatchEvent(new w.KeyboardEvent('keydown',{key:'ArrowRight',bubbles:true}));
     assert.equal(w.document.getElementById('feature-tasks').getAttribute('aria-selected'),'true');
     h.click('#feature-status');assert.equal(w.document.querySelector('[name="activity"]').value,'尚未提交');
     assert.deepEqual(h.calls,['/api/release','/api/health']);

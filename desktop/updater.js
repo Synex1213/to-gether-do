@@ -39,7 +39,7 @@ function createAutoUpdateController({
     try {
       const { response } = await dialog.showMessageBox({
         type: 'info',
-        title: '伙伴打卡 · 软件更新',
+        title: 'TickAlong · 软件更新',
         message: '新版本已下载完成',
         detail: downloadedVersion
           ? '版本 ' + downloadedVersion + ' 已准备好。立即重启并安装更新吗？'
@@ -106,7 +106,7 @@ function createAutoUpdateController({
       if (manualCheck && !stopped) {
         void dialog.showMessageBox({
           type: 'info',
-          title: '伙伴打卡 · 检查更新',
+          title: 'TickAlong · 检查更新',
           message: '当前已经是最新版本',
           buttons: ['确定'],
           noLink: true,

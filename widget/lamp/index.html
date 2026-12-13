@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0a142b">
+<meta name="referrer" content="no-referrer">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>雨夜图书馆 · TickAlong</title>
+<link rel="icon" href="../icon.png"><link rel="apple-touch-icon" href="../icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="room.css">
+<script defer src="room.js"></script>
+</head>
+<body>
+<header><a id="home" href="/" aria-label="返回 TickAlong 官网"><svg viewBox="0 0 32 32" width="29" fill="none" aria-hidden="true"><circle cx="8" cy="9" r="4" fill="#9ec5ff"/><circle cx="22" cy="7" r="4" fill="#ffda8e"/><path d="M4 17L13 25L28 13" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg>TickAlong</a>
+<div class="tools"><button id="rain" aria-pressed="false"><svg width="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M5 15a5 5 0 0 1 .5-9 6.5 6.5 0 0 1 12 2A4 4 0 0 1 19 15M9 14l-1 3m6-3-2 6m5-2-1 3"/></svg>雨声</button><button id="help" aria-label="关于留灯">?</button></div></header>
+<main>
+<section class="scene" aria-label="雨夜图书馆">
+<div class="art" id="art"><i class="shade left"></i><i class="shade right"></i><i class="drizzle"></i>
+<button data-seat="left"><span>左座</span></button><button data-seat="right"><span>右座</span></button>
+</div>
+<div class="location"><i></i>雨夜图书馆</div>
+</section>
+<section class="panel">
+<h1 id="title">给你留一盏灯</h1>
+<p id="hint">点一下画面选座。另一张椅子，留给想念的人。</p>
+<div id="writer">
+<label for="note" class="label">留句话 <small>选填</small><button id="suggest">换一句 ↻</button></label>
+<div class="paper"><textarea id="note" rows="2" maxlength="80" placeholder="我还要再写一会儿，给你留了靠窗的位置。"></textarea><small id="count">0 / 80</small></div>
+</div>
+<blockquote id="message" hidden></blockquote>
+<div id="duration">
+<div class="label">我的灯亮多久</div>
+<div class="times" role="group" aria-label="亮灯时长"><button data-min="15">15 分钟</button><button data-min="30" aria-pressed="true">30 分钟</button><button data-min="60">1 小时</button><button data-min="120">2 小时</button></div>
+</div>
+<div id="clock" hidden></div>
+<p class="error" id="error" role="alert" hidden></p>
+<button class="primary" id="action">点亮，生成邀请</button>
+<div id="sharing" hidden><button id="share" class="minor" hidden>分享给朋友</button><input id="url" aria-label="邀请链接" readonly hidden></div>
+<p class="foot" id="privacy">链接持有人可查看留言。无需注册，随时能撤回。</p>
+<div id="links"><button id="resume" hidden>回到上一盏灯</button><button id="paste">打开收到的邀请</button><button id="exit" hidden>离开</button><a id="desktop" href="/#demo" hidden>看看桌面小窗 ↗</a></div>
+</section>
+</main>
+<dialog id="dialog"><form method="dialog"><button aria-label="关闭" class="close">×</button></form><h2 id="dialogTitle"></h2><p id="info"></p><input id="link" placeholder="粘贴完整的邀请链接" hidden aria-label="邀请链接"><button id="confirm" class="primary">知道了</button></dialog>
+<div id="toast" role="status" hidden></div>
+</body></html>
