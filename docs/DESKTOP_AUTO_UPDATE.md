@@ -1,47 +1,24 @@
-# Windows 桌面版自动更新与发布
+# Windows 桌面更新与发布
 
-这个功能只作用于 Windows Electron NSIS 安装版。Render 的 Express 启动命令仍然是 node src/server.js，后端 PostgreSQL、网页及桌面任务功能保留。
+安装版启动时检查更新，运行中每 4 小时再次检查。下载后由使用者选择立即安装或稍后处理。开发态、非 Windows 环境和便携版不能代替 NSIS 安装升级验收。
 
-## 已实现功能
+## 哪些操作会发布
 
-- 已安装的 Windows 程序在启动时检查更新，运行期间每 4 小时检查一次。检测到高于当前版本的稳定版后自动下载。
-- 下载完成后询问「立即更新 / 稍后」。立即更新会允许托盘程序真正退出并安装。稍后可以在托盘菜单「检查软件更新」再次打开安装提示。
-- 开发态（npm run desktop）和非 Windows 环境不会检查更新。
-- .github/workflows/desktop-ci.yml：PR 自动运行 npm test 并尝试生成 Windows NSIS 测试安装包。
-- .github/workflows/desktop-release.yml：仅推送与 package.json 一致的 v* 标签才触发正式 Windows Release。构建器先上传 EXE、latest.yml 和相关文件，成功后再公开草稿 Release。
-- .github/workflows/sync-desktop-lockfile.yml：第一次向 desktop-auto-update 分支提交时自动从 npm 官方源重建依赖锁文件并提交，保证 CI 的 npm ci 可以使用。
+| 事件 | 实际行为 |
+| --- | --- |
+| 目标为 main 的 PR，或手动运行 [Desktop CI](../.github/workflows/desktop-ci.yml) | 安装锁定依赖、测试、打包、启动解包后的原生窗口并上传测试安装包。不会发布 Release。 |
+| 推送到 main 且变更 `package.json` 或 `.github/workflows/desktop-release.yml` | 根据版本号准备标签。正式版已存在或同名标签指向其他提交时跳过该次分支发布，否则可能创建标签并开始发布。 |
+| 推送 `v*` 标签 | 进入发布流程，标签须为 `v主版本.次版本.修订号` 并匹配包版本。 |
+| 手动运行 [发布工作流](../.github/workflows/desktop-release.yml) | 使用指定的已有版本标签检出源码并尝试发布或修复附件。重试前确认标签目标与已有资产。 |
 
-## 第一次验收
+共享服务可能另有自动部署设置，合并前单独核实。不要把改包描述、批量推标签或手动重跑当作无副作用的测试。
 
-1. 查看 GitHub Actions 中的 Synchronize desktop lockfile 是否成功。分支中应出现机器人提交 build: synchronize desktop dependency lockfile。如果没有写入权限，在本地项目执行 npm install --package-lock-only，提交更新的 package-lock.json。
-2. 创建或更新 PR，检查 Desktop CI (Windows) 中的测试、打包步骤全部通过。该工作流的 artifact 仅用于验收，不能替代 Releases 中的正式更新发布。
-3. 将 PR 合并到 main，并确认 package.json 当前版本号。例如目前是 1.0.0，则在对应 main 提交上创建 v1.0.0 标签并推送。
-4. 等待 Publish Windows desktop release 工作流成功。GitHub Releases 中应存在正式发布且包含 NSIS EXE、latest.yml，以及构建器生成的其他更新文件。
-5. 在 Windows 安装首次正式发行版、填写 Render HTTPS 地址，验收登录、任务、托盘、开机自启、始终置顶及关闭隐藏行为。
-6. 下一次将 package.json 版本更新到 1.0.1 并提交，再推送 v1.0.1 标签。运行已安装的 v1.0.0，验证下载完成提示、「稍后」、托盘检查更新和「立即更新」安装流程。
+## 交付与回退
 
-## 后续发布（在 main 干净工作区）
+1. 核对目标提交、版本号、变更说明与授权。依赖变化时显式更新并审查 `package-lock.json`，用 `npm ci --include=dev` 验证。不要例行删除锁文件或让机器人自动重写。
+2. 先在 PR 中验证。涉及安装体验时，用 Windows 测试账号核对托盘、置顶、退出、延后安装、升级后偏好及旧地址迁移。证书使用 Actions 中的签名配置，未签名包须标明。不得将发布令牌嵌入客户端。
+3. 每次选定一个发布入口。工作流可能在测试之前创建标签。失败后先核对标签、提交和草稿，即使有标签也不能据此宣称已发布。
+4. 检查同一个正式 Release 下的安装包、对应的 `.blockmap` 与 `latest.yml`，核对安装包 SHA-512 与清单，并从旧安装版验收更新。排查官网下载时区分最新结果与缓存、回退版本。
+5. 未发布的失败构建先处理原因。已发布的错误版本用修复后的新版本交付，保留原标签。回退源码不能撤回已安装版本。
 
-    npm version patch
-    git push origin main --follow-tags
-
-版本标签必须与 package.json 的 version 匹配。普通提交只由 Render 处理网页/API 部署，不会发布 Windows 安装包。
-
-旧的、不包含更新模块的 EXE 必须手动安装一次带有此功能的 NSIS 正式发行版，之后才会自动更新。
-
-## 权限与安全
-
-- 仓库需要启用 GitHub Actions。Release workflow 使用 GitHub 自动分配的 GITHUB_TOKEN 与 contents:write，不要把令牌写入桌面程序、仓库文件或 Render 环境变量。
-- 下载源为公开 GitHub Releases。改私有仓库前要重新设计授权的更新分发方式，不能把私人 GitHub Token 嵌入客户端。
-- 建议给 Windows 安装包签名，可设置 Actions Secrets：WIN_CSC_LINK 和 WIN_CSC_KEY_PASSWORD。未签名程序可能触发 Windows SmartScreen；不要随意停用签名校验。
-- 只能以 NSIS 安装版验证自动更新；单独的 portable EXE 不适用于此流程。
-- latest.yml 必须和 EXE 来自同一次构建并共同出现在公开 Release 中。Draft Release 对普通客户端不可见，不能只上传 EXE。
-- 如果锁文件同步自动推送失败，先手动提交 lockfile；不要将 npm ci 改成永久无锁依赖安装以掩盖错误。
-
-## 故障定位
-
-- 未发现新版本：确认新版本号更高、不是 draft、标签与版本一致、公开 Release 包含 latest.yml。
-- 更新下载失败：检查 GitHub 网络访问、文件校验与 Releases 资产。
-- 更新安装失败：检查签名、NSIS 安装方式、用户权限与托盘关闭拦截。
-- Render 服务仍从 src/server.js 启动。浏览器端与桌面客户端都使用相同后端 API，不要把 Render 的 startCommand 改为 electron .。
-
+服务端仍通过 `node src/server.js` 运行。数据库迁移单独安排。先在隔离环境恢复备份，核对账号、配对和记录，验证能暂停所有写入，再切换并保留回退路径。`GET /api/status` 也会更新活跃时间，不能只阻止 POST。不要把部署文件中的库名视为实际连接证据。

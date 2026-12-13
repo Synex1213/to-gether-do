@@ -50,6 +50,14 @@
 
 一次仅与一位伙伴绑定。设置中可以解除，再与新伙伴绑定；原关系的计划和回应不会给新伙伴查看。绑定成功会使双方旧邀请码失效。
 
+## 协作与验证
+
+TickAlong 的产品取舍与 AI 工作边界见 [AGENTS.md](AGENTS.md)。历史版本记录用于追溯，当前界面请以目标分支的实现为准。
+
+- `node scripts/check.js --context` 显示本地分支、提交、包版本、实际主题和未提交的文件名。加 `--base main` 可从本地分叉点查看整个改动范围。命令不联网更新引用。
+- `node scripts/check.js --base main` 还会检查已跟踪改动的空白错误，并清除测试进程继承的数据库地址和登录密钥后运行全套测试。测试在临时目录核对浏览器外壳，且通过本机 HTTP 检查脚本响应类型。
+- 两条分支可能使用相同包版本。核对安装包时还要看发布标签对应的提交，核对线上状态时分别检查 `/healthz` 和 `/api/health`。
+
 ## 运行与构建
 
 需要 Node.js ≥22.12 与 npm。
@@ -67,7 +75,7 @@ npm test
 npm run dist:win
 ```
 
-Windows 构建产物在 `dist/`，GitHub 的 Windows CI 也会上传安装包。版本号更新合并到 main 后，发布流程会固定版本标签、运行测试，再生成 GitHub Release 与桌面自动更新所需文件；也支持标签触发与手动重试。已发布的版本不会覆盖或移动标签。
+Windows 构建产物在 `dist/`。Windows CI 会上传测试安装包。推送到 main 且涉及 `package.json` 或发布工作流本身时，可能触发正式发布。标签和手动重试也是入口，操作前核对 [Windows 发布手册](docs/DESKTOP_AUTO_UPDATE.md)。
 
 默认服务地址为 `https://to-gether-do-2.onrender.com`。旧的无后缀和 `-1` 地址会自动迁移到该地址，用户自定义地址会保留。
 
